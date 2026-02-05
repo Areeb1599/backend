@@ -138,11 +138,12 @@ export async function registerRoutes(
         Industry: ${client.industry}
         Business Type: ${client.businessType}
         
-        Return a valid JSON object with the following structure:
+        Return ONLY a valid JSON object with the following structure:
         {
-          "hooks": ["hook1", "hook2", "hook3"],
+          "campaignIdeas": ["idea1", "idea2", "idea3"],
           "angles": ["angle1", "angle2", "angle3"],
-          "creativeIdeas": ["idea1", "idea2", "idea3"]
+          "hooks": ["hook1", "hook2", "hook3"],
+          "creativeDirections": ["direction1", "direction2", "direction3"]
         }
       `;
 
@@ -152,7 +153,21 @@ export async function registerRoutes(
         response_format: { type: "json_object" },
       });
 
-      const content = JSON.parse(response.choices[0].message.content || "{}");
+      const responseText = response.choices[0].message.content || "{}";
+      let content;
+      try {
+        content = JSON.parse(responseText);
+        // Ensure all required fields exist
+        content = {
+          campaignIdeas: content.campaignIdeas || [],
+          angles: content.angles || [],
+          hooks: content.hooks || [],
+          creativeDirections: content.creativeDirections || []
+        };
+      } catch (e) {
+        console.error("Failed to parse OpenAI response:", responseText);
+        throw new Error("Invalid response from AI");
+      }
       
       const campaign = await storage.createCampaign({
         clientId: input.clientId,
